@@ -1,0 +1,23 @@
+ANLEITUNG: DAUERHAFTE ANDROID-APK OHNE ABLAUF ERSTELLEN (v8)
+===========================================================
+
+Dieses Paket enthält die fertige finale App (www/index.html) mit:
+- Lohnschein- & PDF-Auto-Import für Einsteiger (Reiter 1)
+- Automatischer Kindergeld-Berechnung + manueller Anpassung (Reiter 1)
+- Löschschutz-Dialog mit Direkt-Backup in allen Bereichen
+- Gewerbe-12-Monats-Editor, Quittungs-OCR (Gewerbe, Arzt, WK, Haus § 35a),
+  Personalrechner 2026, Progressionsvorbehalt (§ 32b) und Anlage KAP.
+
+WEG 1: Kostenlos über GitHub Actions (empfohlen — erzeugt eine signierte
+       Release-APK mit 27 Jahren Gültigkeit, ohne PC-Installation)
+1. Entpacke diese ZIP-Datei in einen neuen Ordner.
+2. Erstelle auf github.com ein kostenloses Repository und lade alle Dateien
+   hoch (inkl. verstecktem Ordner .github/workflows/build-apk.yml).
+3. Öffne im Repository den Reiter "Actions" -> "Build Dauerhafte Android APK"
+   -> "Run workflow".
+4. Lade nach ca. 3 Minuten das Artifact "Steuerrechner-2026-Dauerhafte-APK"
+   herunter. Darin liegt die fertige "Steuerrechner-2026-Dauerhaft.apk".
+
+WEG 2: Lokal am Windows-PC mit Apache Cordova (Open Source, kein Ablauf)
+1. Installiere Node.js (nodejs.org) und Android Studio.
+2. Starte im entpackten Ordner die Datei "BUILD_APK_WINDOWS.bat".

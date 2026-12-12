@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Steuerrechner & Auto-Scanner 2026</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --primary: #0f766e; --primary-light: #f0fdfa;
+      --accent: #0284c7; --danger: #dc2626; --success: #15803d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 92px; }
+    header { background: #0f172a; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    header p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+    .shield-badge { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+    .toolbar { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .btn { border: 1px solid #334155; background: #1e293b; color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); }
+    .btn.scan { background: #0284c7; border-color: #0284c7; }
+    .btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn.ghost { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+    .btn.sm { padding: 4px 8px; font-size: 11px; }
+    .tabs { display: flex; overflow-x: auto; gap: 6px; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 86px; z-index: 20; }
+    .tab { white-space: nowrap; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: #f1f5f9; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .container { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
+    .hidden { display: none !important; }
+    .kpi-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 40; border-top: 1px solid #334155; }
+    .kpi-item { text-align: left; }
+    .kpi-item small { display: block; font-size: 11px; color: #94a3b8; }
+    .kpi-item strong { font-size: 16px; }
+    .pos { color: #4ade80; }
+    .neg { color: #f87171; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--primary-light); color: var(--primary); }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+    .emp-box, .receipt-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; margin-top: 8px; background: #f8fafc; }
+    .receipt-card { display: flex; gap: 10px; align-items: flex-start; }
+    .receipt-thumb { width: 64px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; background: #e2e8f0; cursor: pointer; flex-shrink: 0; }
+    .receipt-body { flex: 1; min-width: 0; }
+    .summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; gap: 8px; }
+    .summary-row:last-child { border-bottom: none; font-weight: 700; font-size: 14px; }
+    .info-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 10px; margin-top: 10px; font-size: 12px; color: #0c4a6e; }
+    .scan-zone { border: 2px dashed #0284c7; background: #f0f9ff; border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 10px; }
+    .scan-zone.hero { border-color: #0f766e; background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%); }
+    .scan-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: #0284c7; width: 0%; transition: width 0.2s; }
+    .modal { position: fixed; inset: 0; background: rgba(15,23,42,0.85); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    .modal img { max-width: 100%; max-height: 80vh; border-radius: 10px; border: 2px solid #fff; }
+    .confirm-box { background: #fff; color: #0f172a; border-radius: 16px; max-width: 430px; width: 100%; padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.35); border: 1px solid #e2e8f0; }
+    .confirm-box h3 { margin: 0 0 8px; font-size: 16px; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .confirm-box p { margin: 0 0 14px; font-size: 13px; color: #475569; line-height: 1.45; }
+    .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; border: 1px solid #334155; padding: 9px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; z-index: 70; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+    .month-drawer { margin-top: 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; overflow: hidden; }
+    .month-drawer-header { padding: 10px 12px; background: #e2e8f0; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 13px; color: #0f172a; user-select: none; }
+    .month-drawer-body { padding: 10px; }
+    .month-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    table.month-tbl { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 12px; }
+    table.month-tbl th { background: #0f172a; color: #fff; padding: 7px 6px; text-align: right; font-weight: 600; white-space: nowrap; }
+    table.month-tbl th:first-child { text-align: left; padding-left: 10px; }
+    table.month-tbl td { padding: 5px 6px; border-bottom: 1px solid #e2e8f0; text-align: right; }
+    table.month-tbl td:first-child { text-align: left; padding-left: 10px; font-weight: 600; white-space: nowrap; }
+    table.month-tbl input { padding: 5px 6px; font-size: 12px; text-align: right; min-width: 74px; }
+    table.month-tbl tr.sum-row { background: #f0fdfa; font-weight: 700; }
+    .wizard-preview { background: #fff; border: 1px solid #99f6e4; border-radius: 10px; padding: 10px; margin-top: 10px; text-align: left; }
+    .kg-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
+    .kg-header label { margin-bottom: 0; }
+    .kg-mode-pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #dcfce7; color: #166534; }
+    .kg-mode-pill.manual { background: #fef3c7; color: #92400e; }
+    .kg-input-row { display: flex; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <div>
+      <h1>Steuerrechner & Auto-Scanner 2026</h1>
+      <p>Lohnschein-Import, Gewerbe (12M & OCR), Kapitalerträge — Dauerhaft Offline</p>
+    </div>
+    <span class="shield-badge">🔒 Löschschutz aktiv</span>
+  </div>
+  <div class="toolbar">
+    <button class="btn primary" onclick="confirmResetEmpty()">🗑️ Neu / Leer</button>
+    <button class="btn" onclick="confirmLoadDemo()">📋 Beispiel-Daten</button>
+    <button class="btn" onclick="exportJSON()">💾 Backup Export</button>
+    <label class="btn" style="margin:0;cursor:pointer;">
+      📂 Backup Import
+      <input type="file" id="backupImportInput" accept=".json,application/json" style="display:none;" onchange="confirmImportJSON(this)" />
+    </label>
+  </div>
+</header>
+
+<div class="tabs" id="tabBar">
+  <button class="tab active" onclick="showTab(0)">1. Lohn & Auto-Import</button>
+  <button class="tab" onclick="showTab(1)">2. Gewerbe, Monate & OCR</button>
+  <button class="tab" onclick="showTab(2)">3. Versicherungen</button>
+  <button class="tab" onclick="showTab(3)">4. Arzt & GdB</button>
+  <button class="tab" onclick="showTab(4)">5. Werbungskosten</button>
+  <button class="tab" onclick="showTab(5)">6. Haus & § 35a</button>
+  <button class="tab" onclick="showTab(6)">7. Kapital & Ergebnis</button>
+</div>
+
+<div class="container">
+  <!-- TAB 0: Lohn, Familie & Intelligenter Dokumenten-Import -->
+  <div class="tab-panel" id="panel-0">
+
+    <!-- Ein-Klick-Assistent für Einsteiger -->
+    <div class="card">
+      <h2>✨ Schnellstart ohne Vorwissen: Lohnschein / PDF einlesen <span class="pill">Auto-Fill</span></h2>
+      <div class="scan-zone hero">
+        <div style="font-size:14px;font-weight:700;color:#0f766e;">Lohnabrechnung, Lohnsteuerbescheinigung oder Bank-Jahresauszug hochladen</div>
+        <div style="font-size:12px;color:#334155;margin-top:4px;">
+          Unterstützt <strong>PDF-Dateien</strong> (direkt vom Arbeitgeber/Bank) sowie <strong>Fotos & Screenshots</strong>. Erkennt automatisch Brutto, Lohnsteuer, Kirchensteuer, Sozialabgaben (RV/KV/PV), Kinderzahl und Kapitalerträge!
+        </div>
+        <div class="scan-actions" style="margin-top:10px;">
+          <select id="autoDocTarget" style="max-width:210px;padding:7px 9px;font-size:12px;font-weight:600;">
+            <option value="personA">Für Person A übernehmen</option>
+            <option value="personB">Für Person B übernehmen</option>
+            <option value="auto">Automatisch erkennen</option>
+          </select>
+          <select id="autoDocPeriod" style="max-width:210px;padding:7px 9px;font-size:12px;font-weight:600;">
+            <option value="auto">Zeitraum automatisch erkennen</option>
+            <option value="year">Ist bereits Jahreswert (Bescheinigung)</option>
+            <option value="month">Ist Monatsabrechnung (×12 hochrechnen)</option>
+          </select>
+        </div>
+        <div class="scan-actions">
+          <label class="btn scan" style="margin:0;cursor:pointer;">
+            📷 Lohnschein fotografieren
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleSmartDocUpload(this.files[0])" />
+          </label>
+          <label class="btn primary" style="margin:0;cursor:pointer;">
+            📄 PDF / Screenshot / Jahresauszug wählen
+            <input type="file" accept="application/pdf,image/*" style="display:none;" onchange="handleSmartDocUpload(this.files[0])" />
+          </label>
+        </div>
+        <div id="smartDocProgressBox" class="hidden" style="margin-top:10px;text-align:left;">
+          <div id="smartDocStatusText" style="font-size:12px;font-weight:600;color:#0f766e;">Lese Dokument aus...</div>
+          <div class="progress-bar"><div class="progress-fill" id="smartDocProgress"></div></div>
+        </div>
+        <div id="smartDocResultBox" class="wizard-preview hidden"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Veranlagung & Stammdaten <span class="pill">Mantelbogen</span></h2>
+      <div class="grid">
+        <div><label>Veranlagung</label><select id="splitting" onchange="calc()"><option value="2">Zusammenveranlagung (Ehepaar)</option><option value="1">Einzelveranlagung</option></select></div>
+        <div><label>Kirchensteuer</label><select id="kistRate" onchange="calc()"><option value="0.09">9 % (Standard)</option><option value="0.08">8 % (BY / BW)</option><option value="0">0 % (Keine)</option></select></div>
+        <div>
+          <label>Anzahl Kinder (3.108 €/J. je Kind)</label>
+          <input type="number" id="kinder" value="0" min="0" max="10" oninput="onKinderChange()" />
+        </div>
+        <div>
+          <div class="kg-header">
+            <label>Erhaltenes Kindergeld (€/Jahr)</label>
+            <span id="kgModeBadge" class="kg-mode-pill">Auto (0 × 3.108 €)</span>
+          </div>
+          <div class="kg-input-row">
+            <input type="number" id="kindergeld" value="0" step="1" oninput="onKindergeldManualInput()" />
+            <button type="button" id="kgAutoResetBtn" class="btn sm ghost hidden" onclick="resetKindergeldAuto()" title="Wieder automatisch aus Kinderzahl berechnen">↺ Auto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Person A — Jahreswerte Lohnsteuerbescheinigung</h2>
+      <div class="grid">
+        <div><label>Bruttoarbeitslohn (€/Jahr)</label><input type="number" id="bruttoA" value="0" oninput="calc()" /></div>
+        <div><label>Gezahlte Lohnsteuer (€)</label><input type="number" id="lstA" value="0" oninput="calc()" /></div>
+        <div><label>Gezahlte Kirchensteuer (€)</label><input type="number" id="kistA" value="0" oninput="calc()" /></div>
+        <div><label>AN-Vorsorge RV+KV+PV (€)</label><input type="number" id="svA" value="0" oninput="calc()" /></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Person B — Jahreswerte Lohnsteuerbescheinigung</h2>
+      <div class="grid">
+        <div><label>Bruttoarbeitslohn (€/Jahr)</label><input type="number" id="bruttoB" value="0" oninput="calc()" /></div>
+        <div><label>Gezahlte Lohnsteuer (€)</label><input type="number" id="lstB" value="0" oninput="calc()" /></div>
+        <div><label>Gezahlte Kirchensteuer (€)</label><input type="number" id="kistB" value="0" oninput="calc()" /></div>
+        <div><label>AN-Vorsorge RV+KV+PV (€)</label><input type="number" id="svB" value="0" oninput="calc()" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Lohnersatzleistungen & Progressionsvorbehalt <span class="pill warn" id="progBadge">§ 32b: +0,00 €</span></h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        Lohnersatzleistungen sind selbst steuerfrei, erhöhen aber nach <strong>§ 32b EStG</strong> den Steuersatz für euer übriges Einkommen.
+      </p>
+      <div class="grid">
+        <div><label>Elterngeld / Mutterschaftsgeld (€/Jahr)</label><input type="number" id="elterngeld" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Krankengeld / Verletztengeld (€/Jahr)</label><input type="number" id="krankengeld" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Kurzarbeitergeld (KUG) (€/Jahr)</label><input type="number" id="kurzarbeitergeld" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Arbeitslosengeld I / Insolvenzgeld (€/Jahr)</label><input type="number" id="alg1" value="0" step="0.01" oninput="calc()" /></div>
+      </div>
+      <div class="info-box" id="progInfoBox">
+        <div class="summary-row"><span>Summe Lohnersatzleistungen (brutto):</span><span id="progSumRaw">0,00 €</span></div>
+        <div class="summary-row"><span>Steuersatz ohne § 32b vs. mit § 32b EStG:</span><span id="progRateCompare">0,00 % → 0,00 %</span></div>
+        <div class="summary-row"><span>Steuerliche Mehrbelastung durch Progressionsvorbehalt:</span><span id="progTaxImpact" style="color:#b45309;">0,00 €</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: Gewerbe, 12-Monats-Editor, Quittungsscanner & Personal -->
+  <div class="tab-panel hidden" id="panel-1">
+    <div class="card">
+      <h2>Gewerbe / Freiberuf (Anlage EÜR) <span class="pill" id="gewinnBadge">Gewinn: 0,00 €</span></h2>
+      <div class="grid">
+        <div><label>Einkunftsart</label><select id="gewArt" onchange="calc()"><option value="gewerbe">Gewerbebetrieb (inkl. GewSt)</option><option value="freiberuf">Freiberufliche Tätigkeit</option></select></div>
+        <div><label>Betriebseinnahmen (€/Jahr)</label><input type="number" id="gewEin" value="0" oninput="calc()" /></div>
+        <div><label>Wiederkehrende Fix- & Sachkosten (€/Jahr)</label><input type="number" id="gewAus" value="0" oninput="calc()" /></div>
+        <div><label>Gewerbesteuer-Hebesatz (%)</label><input type="number" id="hebesatz" value="410" oninput="calc()" /></div>
+      </div>
+
+      <div class="month-drawer">
+        <div class="month-drawer-header" onclick="toggleMonthEditor()">
+          <span>📅 12-Monats-Editor (Januar – Dezember) für wiederkehrende Einnahmen & Fixkosten</span>
+          <span id="monthToggleIcon">▼ Aufklappen</span>
+        </div>
+        <div id="monthEditorBody" class="month-drawer-body hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:#0f172a;">
+              <input type="checkbox" id="useMonthlySync" style="width:auto;" onchange="toggleMonthlySyncMode()" />
+              Monatssummen automatisch in Jahreseinnahmen & Fixkosten übernehmen
+            </label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm primary" onclick="confirmCopyJanToAll()">Januar auf alle 12 Monate kopieren</button>
+              <button class="btn sm" onclick="exportMonthsCSV()">Monate CSV</button>
+            </div>
+          </div>
+          <div class="month-table-wrap">
+            <table class="month-tbl">
+              <thead>
+                <tr>
+                  <th>Monat</th>
+                  <th>Einnahmen (€)</th>
+                  <th>Automat / Miete (€)</th>
+                  <th>Kfz / Tanken (€)</th>
+                  <th>Betrieb / Handy (€)</th>
+                  <th>Wareneinkauf / Sonst. (€)</th>
+                  <th>Fixkosten ges. (€)</th>
+                  <th>Monats-Saldo (€)</th>
+                </tr>
+              </thead>
+              <tbody id="monthTableBody"></tbody>
+            </table>
+          </div>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0 0;">
+            Hinweis: Einmalige Einzelbelege (z. B. Tankbons, Amazon, VistaPrint) erfasst du darunter über den Foto-Scanner — sie werden zusätzlich zu den monatlichen Fixkosten abgezogen.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Gewerbe-Einzelbelege (Foto / Screenshot / PDF OCR) <span class="pill" id="badge-gewerbe">0,00 €</span></h2>
+      <div id="scanner-gewerbe"></div>
+      <div class="summary-row" style="margin-top:8px;"><span>Summe gescannter Einzelbelege (Brutto):</span><span id="sum-gewerbe">0,00 €</span></div>
+      <div class="summary-row"><span>Darin enthaltene Vorsteuer (19 % / 7 %):</span><span id="vat-gewerbe">0,00 €</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Personal & Arbeitgeber-Rechner 2026 <button class="btn primary sm" onclick="addEmp()">+ Mitarbeiter</button></h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">Berechnet automatisch Minijob (bis 603 €), Midijob-Gleitzone (603,01–2.000 €) und Regulär inkl. Umlagen U1/U2 & Insolvenzgeld.</p>
+      <div id="empList"></div>
+      <div class="summary-row" style="margin-top:10px;"><span>Gesamte AG-Personalkosten/Jahr (in EÜR):</span><span id="totalEmpCost">0,00 €</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Versicherungen -->
+  <div class="tab-panel hidden" id="panel-2">
+    <div class="card">
+      <h2>Private Vorsorge & Versicherungen (§ 10 / § 10a EStG)</h2>
+      <div class="grid">
+        <div><label>Rürup-Rente / Basisversorgung (€/Jahr)</label><input type="number" id="ruerup" value="0" oninput="calc()" /></div>
+        <div><label>Riester-Beiträge gesamt (€/Jahr)</label><input type="number" id="riester" value="0" oninput="calc()" /></div>
+        <div><label>BU / Haftpflicht / Unfall / Zahnzusatz (€)</label><input type="number" id="sonstVers" value="0" oninput="calc()" /></div>
+        <div><label>ESt-Vorauszahlungen ans Finanzamt (€)</label><input type="number" id="vorausz" value="0" oninput="calc()" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Arzt & GdB -->
+  <div class="tab-panel hidden" id="panel-3">
+    <div class="card">
+      <h2>Grad der Behinderung (GdB) & Pflege (§ 33b EStG)</h2>
+      <div class="grid">
+        <div><label>GdB Person A (0–100)</label><input type="number" id="gdbA" value="0" min="0" max="100" step="5" oninput="calc()" /></div>
+        <div><label>GdB Person B (0–100)</label><input type="number" id="gdbB" value="0" min="0" max="100" step="5" oninput="calc()" /></div>
+        <div><label>GdB Kinder gesamt (Pauschbetrag €)</label><input type="number" id="gdbKindEur" value="0" oninput="calc()" /></div>
+        <div><label>Pflegegrad (0, 2, 3, 4, 5)</label><select id="pflegegrad" onchange="calc()"><option value="0">Kein Pflegegrad</option><option value="600">Pflegegrad 2 (600 €)</option><option value="1100">Pflegegrad 3 (1.100 €)</option><option value="1800">Pflegegrad 4/5 (1.800 €)</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Arzt-, Zahnarzt- & Apothekenbelege (§ 33 EStG) <span class="pill" id="badge-arzt">0,00 €</span></h2>
+      <div class="grid" style="margin-bottom:10px;">
+        <div><label>Weitere pauschale Arztkosten (€)</label><input type="number" id="arztKosten" value="0" oninput="calc()" /></div>
+        <div><label>Weitere Brille / Medikamente / Physio (€)</label><input type="number" id="apothekeKosten" value="0" oninput="calc()" /></div>
+      </div>
+      <div id="scanner-arzt"></div>
+      <div class="summary-row" style="margin-top:8px;"><span>Summe gescannter Gesundheitsbelege (Eigenanteil):</span><span id="sum-arzt">0,00 €</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Werbungskosten -->
+  <div class="tab-panel hidden" id="panel-4">
+    <div class="card">
+      <h2>Werbungskosten (Anlage N — Pauschale 1.230 € je AN) <span class="pill" id="badge-wk">0,00 €</span></h2>
+      <div class="grid" style="margin-bottom:10px;">
+        <div><label>Basis-Werbungskosten Person A (z. B. Pendler/Homeoffice €)</label><input type="number" id="wkA" value="0" oninput="calc()" /></div>
+        <div><label>Basis-Werbungskosten Person B (z. B. Pendler/Homeoffice €)</label><input type="number" id="wkB" value="0" oninput="calc()" /></div>
+      </div>
+      <div id="scanner-wk"></div>
+      <div class="summary-row" style="margin-top:8px;"><span>Gescannter Beleg-Anteil Person A / Person B:</span><span id="sum-wk">0,00 € / 0,00 €</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: Haus & § 35a -->
+  <div class="tab-panel hidden" id="panel-5">
+    <div class="card">
+      <h2>Handwerker & Haushaltsnahe Rechnungen (§ 35a EStG) <span class="pill" id="badge-haus">0,00 €</span></h2>
+      <div class="grid" style="margin-bottom:10px;">
+        <div><label>Weitere Handwerker Lohnkosten (€ — 20 % bis 1.200 €)</label><input type="number" id="handwerker" value="0" oninput="calc()" /></div>
+        <div><label>Weitere Haushaltsnahe Dienstleistungen (€ — 20 % bis 4.000 €)</label><input type="number" id="haushalt" value="0" oninput="calc()" /></div>
+      </div>
+      <div id="scanner-haus"></div>
+      <div class="summary-row" style="margin-top:8px;"><span>Gescannter Lohnanteil Handwerker / Haushalt:</span><span id="sum-haus">0,00 € / 0,00 €</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 6: Kinder, Sonderausgaben, Kapitalerträge (Anlage KAP) & Jahresergebnis -->
+  <div class="tab-panel hidden" id="panel-6">
+    <div class="card">
+      <h2>Sonderausgaben, Kinderbetreuung & Spenden</h2>
+      <div class="grid">
+        <div><label>Kinderbetreuungskosten (€ — 80 % absetzbar)</label><input type="number" id="kita" value="0" oninput="calc()" /></div>
+        <div><label>Spenden & Mitgliedsbeiträge (€)</label><input type="number" id="spenden" value="0" oninput="calc()" /></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kapitalerträge, Freistellungsauftrag & Anlage KAP <span class="pill" id="kapBadge">Anlage KAP: 0,00 €</span></h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        Zinsen, Dividenden, ETF-Vorabpauschalen und Veräußerungsgewinne. Du kannst deine Steuerbescheinigung der Bank auch oben im Reiter 1 als PDF oder Foto einlesen lassen.
+      </p>
+      <div class="grid">
+        <div><label>Kapitalerträge gesamt brutto (€/Jahr)</label><input type="number" id="kapErtraege" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Bereits über Freistellungsauftrag freigestellt (€)</label><input type="number" id="kapFreigestellt" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Bereits einbehaltene Abgeltungsteuer (25 %, €)</label><input type="number" id="kapAbgeltung" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Einbehaltener Soli & KiSt auf Kapitalerträge (€)</label><input type="number" id="kapSoliKist" value="0" step="0.01" oninput="calc()" /></div>
+        <div><label>Anrechenbare ausländische Quellensteuer (€)</label><input type="number" id="kapQuellensteuer" value="0" step="0.01" oninput="calc()" /></div>
+        <div>
+          <label>Günstigerprüfung (§ 32d Abs. 6 EStG)</label>
+          <select id="kapGuenstigerMode" onchange="calc()">
+            <option value="auto">Automatisch prüfen (Empfohlen)</option>
+            <option value="abgeltung">Immer 25 % Abgeltungsteuer anwenden</option>
+          </select>
+        </div>
+      </div>
+      <div class="info-box">
+        <div class="summary-row"><span>Gesetzlicher Sparer-Pauschbetrag (§ 20 Abs. 9 EStG):</span><span id="kapPauschbetragInfo">2.000,00 €</span></div>
+        <div class="summary-row"><span>Steuerpflichtige Kapitalerträge nach Pauschbetrag:</span><span id="kapSteuerpflichtigInfo">0,00 €</span></div>
+        <div class="summary-row"><span>Ergebnis Günstigerprüfung & Steuerwirkung:</span><span id="kapResultInfo" style="font-weight:700;">Keine Steuer auf Kapitalerträge</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Jahres-Steuerbescheid Simulation 2026</h2>
+      <div id="breakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Vollbild-Vorschau für Quittungsfoto -->
+<div id="imgModal" class="modal hidden" onclick="this.classList.add('hidden')">
+  <img id="modalImg" src="" alt="Belegvorschau" />
+  <p style="color:#fff;font-size:13px;margin-top:10px;">Tippen zum Schließen</p>
+</div>
+
+<!-- Sicherheits-Bestätigungsdialog -->
+<div id="confirmModal" class="modal hidden" onclick="if(event.target===this) closeConfirmModal()">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">⚠️ Aktion bestätigen</h3>
+    <p id="confirmMessage">Möchtest du wirklich fortfahren?</p>
+    <div class="confirm-actions">
+      <button type="button" id="confirmBackupBtn" class="btn ghost hidden" onclick="exportJSON()">💾 Vorher Backup speichern</button>
+      <button type="button" class="btn ghost" onclick="closeConfirmModal()">Abbrechen</button>
+      <button type="button" id="confirmProceedBtn" class="btn danger">Ja, fortfahren</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastMsg" class="toast hidden"></div>
+
+<div class="kpi-bar">
+  <div class="kpi-item">
+    <small>Zu verst. Einkommen (zvE)</small>
+    <strong id="kpiZve">0,00 €</strong>
+  </div>
+  <div class="kpi-item" style="text-align:right;">
+    <small id="kpiDiffLabel">Erstattung / Nachzahlung</small>
+    <strong id="kpiDiff" class="pos">0,00 €</strong>
+  </div>
+</div>
+
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const KINDERGELD_PER_CHILD_YEAR = 3108; // 259 €/Monat × 12 Monate (2026)
+const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+function createEmptyMonths() {
+  return MONTH_NAMES.map(name => ({ name, rev: 0, automat: 0, auto: 0, betrieb: 0, einkauf: 0 }));
+}
+
+let monthlyData = createEmptyMonths();
+let employees = [];
+let receiptsBySection = {
+  gewerbe: [],
+  arzt: [],
+  wk: [],
+  haus: []
+};
+let lastExtractedSmartDoc = null;
+let kindergeldManualOverride = false;
+let pendingConfirmAction = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toastMsg');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function openConfirmModal({ title, message, confirmText = 'Ja, fortfahren', isDanger = true, showBackup = false, onConfirm }) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  const proceedBtn = document.getElementById('confirmProceedBtn');
+  proceedBtn.textContent = confirmText;
+  proceedBtn.className = isDanger ? 'btn danger' : 'btn primary';
+  const backupBtn = document.getElementById('confirmBackupBtn');
+  backupBtn.classList.toggle('hidden', !showBackup);
+  pendingConfirmAction = onConfirm;
+  document.getElementById('confirmModal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirmModal').classList.add('hidden');
+  pendingConfirmAction = null;
+}
+
+document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+  const fn = pendingConfirmAction;
+  closeConfirmModal();
+  if (typeof fn === 'function') fn();
+});
+
+function hasAnyUserData() {
+  if (val('bruttoA') > 0 || val('bruttoB') > 0 || val('gewEin') > 0 || val('gewAus') > 0 || val('kinder') > 0 || val('kapErtraege') > 0) return true;
+  if (employees.length > 0) return true;
+  if (Object.values(receiptsBySection).some(arr => arr && arr.length > 0)) return true;
+  if (monthlyData.some(m => m.rev > 0 || m.automat > 0 || m.auto > 0 || m.betrieb > 0 || m.einkauf > 0)) return true;
+  return false;
+}
+
+function confirmResetEmpty() {
+  openConfirmModal({
+    title: '⚠️ Alle Eingaben löschen (Neu / Leer)?',
+    message: 'Alle eingetragenen Gehälter, Gewerbe-Monate, Mitarbeiter und gescannten Belege werden unwiderruflich auf 0 € zurückgesetzt.',
+    confirmText: 'Ja, alles zurücksetzen',
+    isDanger: true,
+    showBackup: hasAnyUserData(),
+    onConfirm: () => {
+      loadEmpty();
+      showToast('✔ Formular wurde geleert');
+    }
+  });
+}
+
+function confirmLoadDemo() {
+  if (!hasAnyUserData()) {
+    loadDemo();
+    showToast('✔ Beispiel-Daten geladen');
+    return;
+  }
+  openConfirmModal({
+    title: '📋 Beispiel-Daten laden?',
+    message: 'Deine aktuellen Eingaben und Belege werden durch den Beispiel-Datensatz überschrieben.',
+    confirmText: 'Ja, überschreiben',
+    isDanger: true,
+    showBackup: true,
+    onConfirm: () => {
+      loadDemo();
+      showToast('✔ Beispiel-Daten geladen');
+    }
+  });
+}
+
+function confirmImportJSON(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      inputEl.value = '';
+      if (!hasAnyUserData()) {
+        applyImportedData(parsed);
+        showToast('✔ Backup erfolgreich wiederhergestellt');
+        return;
+      }
+      openConfirmModal({
+        title: '📂 Backup importieren?',
+        message: `Soll die Datei „${file.name}“ geladen werden? Alle aktuellen Werte auf diesem Gerät werden dadurch ersetzt.`,
+        confirmText: 'Ja, Backup laden',
+        isDanger: true,
+        showBackup: true,
+        onConfirm: () => {
+          applyImportedData(parsed);
+          showToast('✔ Backup erfolgreich wiederhergestellt');
+        }
+      });
+    } catch (err) {
+      inputEl.value = '';
+      showToast('⚠️ Ungültige Backup-Datei');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Kindergeld: automatisch aus Kinderzahl berechnen, aber manuelle Änderung beibehalten
+function updateKindergeldBadge() {
+  const badge = document.getElementById('kgModeBadge');
+  const resetBtn = document.getElementById('kgAutoResetBtn');
+  const k = Math.max(0, Math.floor(val('kinder')));
+  if (!badge || !resetBtn) return;
+  if (kindergeldManualOverride) {
+    badge.textContent = 'Manuell angepasst';
+    badge.className = 'kg-mode-pill manual';
+    resetBtn.classList.remove('hidden');
+  } else {
+    badge.textContent = `Auto (${k} × 3.108 €)`;
+    badge.className = 'kg-mode-pill';
+    resetBtn.classList.add('hidden');
+  }
+}
+
+function onKinderChange() {
+  const k = Math.max(0, Math.floor(val('kinder')));
+  if (!kindergeldManualOverride) {
+    document.getElementById('kindergeld').value = k * KINDERGELD_PER_CHILD_YEAR;
+  }
+  updateKindergeldBadge();
+  calc();
+}
+
+function onKindergeldManualInput() {
+  const k = Math.max(0, Math.floor(val('kinder')));
+  const currentKg = val('kindergeld');
+  kindergeldManualOverride = (currentKg !== k * KINDERGELD_PER_CHILD_YEAR);
+  updateKindergeldBadge();
+  calc();
+}
+
+function resetKindergeldAuto() {
+  kindergeldManualOverride = false;
+  const k = Math.max(0, Math.floor(val('kinder')));
+  document.getElementById('kindergeld').value = k * KINDERGELD_PER_CHILD_YEAR;
+  updateKindergeldBadge();
+  calc();
+  showToast('↺ Kindergeld wieder automatisch berechnet');
+}
+
+const SECTION_CONFIG = {
+  gewerbe: {
+    title: 'Kassenbon, Tankquittung oder Gewerbe-Screenshot einlesen',
+    subtitle: 'Erkennt Betrag, Datum, Händler & MwSt. (19 % / 7 %) automatisch für die EÜR.',
+    categories: ['Wareneinkauf / Material', 'Kfz / Tanken', 'Bürobedarf & Arbeitsmittel', 'Telefon / Internet / IT', 'Automat / Miete / Gebühren', 'Bewirtung (70 % absetzbar)'],
+    extraLabel: 'MwSt.',
+    extraOptions: [{val: '19', text: '19 %'}, {val: '7', text: '7 %'}, {val: '0', text: '0 % (Kleinunt.)'}],
+    csvName: 'Gewerbe_Quittungen_2026.csv'
+  },
+  arzt: {
+    title: 'Arztrechnung, Zahnarzt- oder Apothekenbon einlesen',
+    subtitle: 'Erkennt Betrag, Datum & Praxis/Apotheke für außergewöhnliche Belastungen (§ 33 EStG).',
+    categories: ['Zahnarzt / Kieferorthopädie', 'Arzt / Facharzt / Klinik', 'Apotheke / Rezepte', 'Brille / Sehhilfe / Hörgerät', 'Physiotherapie / Heilmittel'],
+    extraLabel: 'Person',
+    extraOptions: [{val: 'Person A', text: 'Person A'}, {val: 'Person B', text: 'Person B'}, {val: 'Kind', text: 'Kind'}],
+    csvName: 'Arzt_Gesundheit_Belege_2026.csv'
+  },
+  wk: {
+    title: 'Arbeitsmittel-, Fortbildungs- oder Fachbuchbeleg einlesen',
+    subtitle: 'Ordnet den Beleg direkt Person A oder Person B in Anlage N zu.',
+    categories: ['Arbeitsmittel (PC, Handy, Software)', 'Fortbildung / Fachliteratur', 'Berufskleidung / Reinigung', 'Bewerbung / Kontoführung / Sonstiges'],
+    extraLabel: 'Zuordnung',
+    extraOptions: [{val: 'Person A', text: 'Person A'}, {val: 'Person B', text: 'Person B'}],
+    csvName: 'Werbungskosten_Belege_2026.csv'
+  },
+  haus: {
+    title: 'Handwerkerrechnung oder Dienstleisterbeleg einlesen (§ 35a EStG)',
+    subtitle: 'Wichtig: Bitte nur den absetzbaren Lohn-/Fahrtkostenanteil (ohne Material) eintragen.',
+    categories: ['Handwerker (Wartung, Reparatur, Schornsteinfeger)', 'Haushaltsnahe Dienstleistung (Reinigung, Garten)'],
+    extraLabel: 'Art (§ 35a)',
+    extraOptions: [{val: 'handwerker', text: 'Handwerker (20% bis 1.200€)'}, {val: 'haushalt', text: 'Haushalt (20% bis 4.000€)'}],
+    csvName: 'Haus_Handwerker_35a_2026.csv'
+  }
+};
+
+function showTab(idx) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('hidden', i !== idx));
+}
+
+// ============================================================
+// INTELLIGENTER LOHN- & JAHRESAUSZUG-PARSER (PDF & FOTO OCR)
+// ============================================================
+function parseGermanNumber(str) {
+  if (!str) return 0;
+  const cleaned = str.replace(/\s/g, '').replace(/\.(?=\d{3}(?:,|\b))/g, '').replace(',', '.');
+  const v = parseFloat(cleaned);
+  return isNaN(v) ? 0 : v;
+}
+
+function extractAmountAfterKeywords(text, keywords, minVal = 0.01, maxVal = 500000) {
+  for (const kw of keywords) {
+    const rx = new RegExp(kw + '[^\\d\\n-]{0,35}(\\d{1,3}(?:\\.\\d{3})*,\\d{2}|\\d+,\\d{2})', 'gi');
+    let m;
+    const candidates = [];
+    while ((m = rx.exec(text)) !== null) {
+      const num = parseGermanNumber(m[1]);
+      if (num >= minVal && num <= maxVal) candidates.push(num);
+    }
+    if (candidates.length > 0) return Math.max(...candidates);
+  }
+  return 0;
+}
+
+async function extractTextFromFile(file, onProgress) {
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+    if (!window.pdfjsLib) throw new Error('PDF-Engine nicht geladen.');
+    const arrayBuf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+    let fullText = '';
+    for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) {
+      onProgress(Math.round((p / Math.min(pdf.numPages, 5)) * 75));
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      const pageStr = content.items.map(it => it.str).join(' ');
+      fullText += pageStr + '\n';
+    }
+    if (fullText.trim().length < 40 && window.Tesseract) {
+      onProgress(40);
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 2.0 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      const ocrRes = await Tesseract.recognize(canvas.toDataURL('image/jpeg', 0.85), 'deu', {
+        logger: m => { if (m.status === 'recognizing text') onProgress(Math.round(45 + m.progress * 55)); }
+      });
+      return ocrRes.data.text || '';
+    }
+    onProgress(100);
+    return fullText;
+  } else {
+    const dataUrl = await compressImage(file, 1400, 0.85);
+    if (!window.Tesseract) return '';
+    const res = await Tesseract.recognize(dataUrl, 'deu', {
+      logger: m => { if (m.status === 'recognizing text') onProgress(Math.round(15 + m.progress * 85)); }
+    });
+    return res.data.text || '';
+  }
+}
+
+function analyzeFinancialDocument(text) {
+  const lower = text.toLowerCase();
+  const isBankKap = /steuerbescheinigung|kapitalertr|freistellungsauftrag|sparer-pauschbetrag|abgeltungsteuer|kapitalertragsteuer|verlustverrechnungstopf/.test(lower)
+    && !/lohnsteuerbescheinigung|bruttoarbeitslohn|rentenversicherung|krankenkasse|steuerklasse/.test(lower);
+
+  if (isBankKap) {
+    const kapBrutto = extractAmountAfterKeywords(text, ['höhe der kapitalerträge', 'kapitalerträge gesamt', 'summe der kapitalerträge', 'erträge insgesamt', 'kapitalerträge']);
+    const freigestellt = extractAmountAfterKeywords(text, ['in anspruch genommener sparer-pauschbetrag', 'sparer-pauschbetrag', 'freistellungsauftrag', 'freigestellte erträge']);
+    const abgeltung = extractAmountAfterKeywords(text, ['kapitalertragsteuer', 'abgeltungsteuer', 'einbehaltene steuer']);
+    const soli = extractAmountAfterKeywords(text, ['solidaritätszuschlag']);
+    const kist = extractAmountAfterKeywords(text, ['kirchensteuer']);
+    const quellenst = extractAmountAfterKeywords(text, ['ausländische steuer', 'quellensteuer']);
+
+    return {
+      docType: 'bank_kap',
+      title: 'Bank-Jahressteuerbescheinigung (Kapitalerträge / Anlage KAP)',
+      kapBrutto,
+      freigestellt,
+      abgeltung,
+      soliKist: Number((soli + kist).toFixed(2)),
+      quellenst
+    };
+  }
+
+  const isAnnualCert = /ausdruck der elektronischen lohnsteuerbescheinigung|lohnsteuerbescheinigung für|bruttoarbeitslohn einschl|jahressummen|gesamtjahr/.test(lower);
+  const periodMode = document.getElementById('autoDocPeriod').value;
+
+  const bruttoFound = extractAmountAfterKeywords(text, [
+    'bruttoarbeitslohn', 'gesamt-brutto', 'gesamtbrutto', 'steuer-brutto', 'steuerbrutto', 'lohnsteuer-brutto', 'gehalt'
+  ], 100, 400000);
+  const lstFound = extractAmountAfterKeywords(text, ['einbehaltene lohnsteuer', 'lohnsteuer'], 0, 150000);
+  const kistFound = extractAmountAfterKeywords(text, ['kirchensteuer des arbeitnehmers', 'kirchensteuer'], 0, 20000);
+  const rvFound = extractAmountAfterKeywords(text, ['arbeitnehmeranteil.*rentenversicherung', 'rentenversicherung', 'rv-beitrag', '\\brv\\b'], 0, 30000);
+  const kvFound = extractAmountAfterKeywords(text, ['arbeitnehmerbeiträge zur gesetzlichen krankenversicherung', 'krankenversicherung', 'kv-beitrag', '\\bkv\\b'], 0, 25000);
+  const pvFound = extractAmountAfterKeywords(text, ['arbeitnehmerbeiträge zur sozialen pflegeversicherung', 'pflegeversicherung', 'pv-beitrag', '\\bpv\\b'], 0, 10000);
+  const svSumFound = Number((rvFound + kvFound + pvFound).toFixed(2));
+
+  let isMonthly = false;
+  if (periodMode === 'month') isMonthly = true;
+  else if (periodMode === 'year') isMonthly = false;
+  else isMonthly = !isAnnualCert && bruttoFound > 0 && bruttoFound < 9500;
+
+  const mult = isMonthly ? 12 : 1;
+
+  let kinderCount = 0;
+  const kinderMatch = text.match(/(?:kinderfreibetr|kinder|zähler)\D{0,15}(\d)(?:[.,]0)?/i);
+  if (kinderMatch) {
+    const k = parseInt(kinderMatch[1], 10);
+    if (k >= 1 && k <= 6) kinderCount = k;
+  }
+
+  let kistRateDetected = null;
+  if (/\b(rk|ev|ak|lt|rf|röm|evang)\b/i.test(text) || kistFound > 0) {
+    kistRateDetected = /bayern|baden-württemberg|\b8\s*%/.test(lower) ? '0.08' : '0.09';
+  } else if (/keine kirchensteuer|--\s*kirchensteuer/i.test(lower)) {
+    kistRateDetected = '0';
+  }
+
+  let target = document.getElementById('autoDocTarget').value;
+  if (target === 'auto') target = (val('bruttoA') === 0) ? 'personA' : 'personB';
+
+  return {
+    docType: 'payslip',
+    title: isMonthly
+      ? 'Monats-Lohnabrechnung erkannt (wird ×12 aufs Jahr hochgerechnet)'
+      : 'Jahres-Lohnsteuerbescheinigung / Jahressumme erkannt',
+    target,
+    isMonthly,
+    bruttoYear: Number((bruttoFound * mult).toFixed(2)),
+    lstYear: Number((lstFound * mult).toFixed(2)),
+    kistYear: Number((kistFound * mult).toFixed(2)),
+    svYear: Number((svSumFound * mult).toFixed(2)),
+    kinderCount,
+    kistRateDetected
+  };
+}
+
+async function handleSmartDocUpload(file) {
+  if (!file) return;
+  const pBox = document.getElementById('smartDocProgressBox');
+  const pTxt = document.getElementById('smartDocStatusText');
+  const pBar = document.getElementById('smartDocProgress');
+  const rBox = document.getElementById('smartDocResultBox');
+
+  pBox.classList.remove('hidden');
+  rBox.classList.add('hidden');
+  pTxt.textContent = `Lese „${file.name}“ aus...`;
+  pBar.style.width = '10%';
+
+  try {
+    const rawText = await extractTextFromFile(file, (pct) => {
+      pBar.style.width = pct + '%';
+      pTxt.textContent = `Analysiere Dokument (${pct} %)...`;
+    });
+
+    const parsed = analyzeFinancialDocument(rawText);
+    lastExtractedSmartDoc = parsed;
+
+    if (parsed.docType === 'bank_kap') {
+      rBox.innerHTML = `
+        <div style="font-weight:700;color:#0f766e;margin-bottom:6px;">✅ ${parsed.title}</div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;">
+          <div><label>Kapitalerträge (€)</label><input type="number" step="0.01" id="wiz_kapBrutto" value="${parsed.kapBrutto}" /></div>
+          <div><label>Freigestellt (€)</label><input type="number" step="0.01" id="wiz_kapFrei" value="${parsed.freigestellt}" /></div>
+          <div><label>Abgeltungsteuer (€)</label><input type="number" step="0.01" id="wiz_kapAbg" value="${parsed.abgeltung}" /></div>
+          <div><label>Soli + KiSt (€)</label><input type="number" step="0.01" id="wiz_kapSoli" value="${parsed.soliKist}" /></div>
+        </div>
+        <button class="btn primary" onclick="applySmartDocToApp()">In Reiter 7 (Anlage KAP) übernehmen</button>
+      `;
+    } else {
+      const personLabel = parsed.target === 'personB' ? 'Person B' : 'Person A';
+      rBox.innerHTML = `
+        <div style="font-weight:700;color:#0f766e;margin-bottom:6px;">✅ ${parsed.title} → ${personLabel}</div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px;">
+          <div><label>Zielperson</label>
+            <select id="wiz_target">
+              <option value="personA" ${parsed.target==='personA'?'selected':''}>Person A</option>
+              <option value="personB" ${parsed.target==='personB'?'selected':''}>Person B</option>
+            </select>
+          </div>
+          <div><label>Jahres-Brutto (€)</label><input type="number" step="0.01" id="wiz_brutto" value="${parsed.bruttoYear}" /></div>
+          <div><label>Jahres-Lohnsteuer (€)</label><input type="number" step="0.01" id="wiz_lst" value="${parsed.lstYear}" /></div>
+          <div><label>Jahres-Kirchensteuer (€)</label><input type="number" step="0.01" id="wiz_kist" value="${parsed.kistYear}" /></div>
+          <div><label>AN-Vorsorge RV+KV+PV (€)</label><input type="number" step="0.01" id="wiz_sv" value="${parsed.svYear}" /></div>
+          <div><label>Erkannte Kinder</label><input type="number" id="wiz_kinder" value="${parsed.kinderCount || val('kinder')}" /></div>
+        </div>
+        <button class="btn primary" onclick="applySmartDocToApp()">Werte jetzt automatisch eintragen</button>
+      `;
+    }
+
+    rBox.classList.remove('hidden');
+    pTxt.textContent = 'Auswertung abgeschlossen! Bitte Werte kurz prüfen und übernehmen.';
+    setTimeout(() => pBox.classList.add('hidden'), 2000);
+  } catch (err) {
+    pTxt.textContent = 'Hinweis: Datei konnte nicht vollständig gelesen werden. Bitte Werte manuell prüfen.';
+  }
+}
+
+function applySmartDocToApp() {
+  if (!lastExtractedSmartDoc) return;
+  if (lastExtractedSmartDoc.docType === 'bank_kap') {
+    document.getElementById('kapErtraege').value = Number(document.getElementById('wiz_kapBrutto').value) || 0;
+    document.getElementById('kapFreigestellt').value = Number(document.getElementById('wiz_kapFrei').value) || 0;
+    document.getElementById('kapAbgeltung').value = Number(document.getElementById('wiz_kapAbg').value) || 0;
+    document.getElementById('kapSoliKist').value = Number(document.getElementById('wiz_kapSoli').value) || 0;
+    calc();
+    showTab(6);
+    showToast('✔ Kapitalerträge in Reiter 7 übernommen');
+  } else {
+    const target = document.getElementById('wiz_target').value;
+    const suffix = target === 'personB' ? 'B' : 'A';
+    document.getElementById('brutto' + suffix).value = Number(document.getElementById('wiz_brutto').value) || 0;
+    document.getElementById('lst' + suffix).value = Number(document.getElementById('wiz_lst').value) || 0;
+    document.getElementById('kist' + suffix).value = Number(document.getElementById('wiz_kist').value) || 0;
+    document.getElementById('sv' + suffix).value = Number(document.getElementById('wiz_sv').value) || 0;
+
+    const kCount = Math.max(0, Math.floor(Number(document.getElementById('wiz_kinder').value) || 0));
+    if (kCount > 0) {
+      document.getElementById('kinder').value = kCount;
+      if (!kindergeldManualOverride) {
+        document.getElementById('kindergeld').value = kCount * KINDERGELD_PER_CHILD_YEAR;
+      }
+      updateKindergeldBadge();
+    }
+    if (lastExtractedSmartDoc.kistRateDetected !== null) {
+      document.getElementById('kistRate').value = lastExtractedSmartDoc.kistRateDetected;
+    }
+    calc();
+    document.getElementById('smartDocResultBox').innerHTML = `<div style="color:#15803d;font-weight:700;">✔ Alle erkannten Werte wurden für ${suffix === 'A' ? 'Person A' : 'Person B'} eingetragen und live berechnet!</div>`;
+    showToast(`✔ Werte für ${suffix === 'A' ? 'Person A' : 'Person B'} übernommen`);
+  }
+}
+
+// ============================================================
+// 12-MONATS-EDITOR FUNKTIONEN
+// ============================================================
+function toggleMonthEditor() {
+  const body = document.getElementById('monthEditorBody');
+  const icon = document.getElementById('monthToggleIcon');
+  const isHidden = body.classList.toggle('hidden');
+  icon.textContent = isHidden ? '▼ Aufklappen' : '▲ Einklappen';
+}
+
+function toggleMonthlySyncMode() {
+  const synced = document.getElementById('useMonthlySync').checked;
+  document.getElementById('gewEin').readOnly = synced;
+  document.getElementById('gewAus').readOnly = synced;
+  calc();
+}
+
+function updateMonthCell(idx, field, value) {
+  monthlyData[idx][field] = Number(value) || 0;
+  renderMonthTable();
+  calc();
+}
+
+function confirmCopyJanToAll() {
+  openConfirmModal({
+    title: '📅 Januar auf alle 12 Monate kopieren?',
+    message: 'Die Werte von Februar bis Dezember werden mit den Januar-Werten überschrieben.',
+    confirmText: 'Ja, auf alle kopieren',
+    isDanger: false,
+    showBackup: false,
+    onConfirm: () => {
+      copyJanToAll();
+      showToast('✔ Januar-Werte auf alle 12 Monate übertragen');
+    }
+  });
+}
+
+function copyJanToAll() {
+  const jan = monthlyData[0];
+  for (let i = 1; i < 12; i++) {
+    monthlyData[i].rev = jan.rev;
+    monthlyData[i].automat = jan.automat;
+    monthlyData[i].auto = jan.auto;
+    monthlyData[i].betrieb = jan.betrieb;
+    monthlyData[i].einkauf = jan.einkauf;
+  }
+  renderMonthTable();
+  calc();
+}
+
+function renderMonthTable() {
+  const tbody = document.getElementById('monthTableBody');
+  if (!tbody) return;
+  let totRev = 0, totAut = 0, totKfz = 0, totBet = 0, totEin = 0;
+
+  const rowsHtml = monthlyData.map((m, idx) => {
+    const rev = Number(m.rev) || 0;
+    const aut = Number(m.automat) || 0;
+    const kfz = Number(m.auto) || 0;
+    const bet = Number(m.betrieb) || 0;
+    const ein = Number(m.einkauf) || 0;
+    const fixSum = aut + kfz + bet + ein;
+    const saldo = rev - fixSum;
+
+    totRev += rev; totAut += aut; totKfz += kfz; totBet += bet; totEin += ein;
+
+    return `<tr>
+      <td>${m.name}</td>
+      <td><input type="number" step="0.01" value="${rev}" onchange="updateMonthCell(${idx},'rev',this.value)" /></td>
+      <td><input type="number" step="0.01" value="${aut}" onchange="updateMonthCell(${idx},'automat',this.value)" /></td>
+      <td><input type="number" step="0.01" value="${kfz}" onchange="updateMonthCell(${idx},'auto',this.value)" /></td>
+      <td><input type="number" step="0.01" value="${bet}" onchange="updateMonthCell(${idx},'betrieb',this.value)" /></td>
+      <td><input type="number" step="0.01" value="${ein}" onchange="updateMonthCell(${idx},'einkauf',this.value)" /></td>
+      <td style="font-weight:600;color:#64748b;">${fixSum.toFixed(2)} €</td>
+      <td style="font-weight:700;color:${saldo >= 0 ? '#15803d' : '#dc2626'};">${saldo.toFixed(2)} €</td>
+    </tr>`;
+  }).join('');
+
+  const totFix = totAut + totKfz + totBet + totEin;
+  const totSaldo = totRev - totFix;
+
+  tbody.innerHTML = rowsHtml + `
+    <tr class="sum-row">
+      <td>Gesamt Jahr</td>
+      <td>${totRev.toFixed(2)} €</td>
+      <td>${totAut.toFixed(2)} €</td>
+      <td>${totKfz.toFixed(2)} €</td>
+      <td>${totBet.toFixed(2)} €</td>
+      <td>${totEin.toFixed(2)} €</td>
+      <td>${totFix.toFixed(2)} €</td>
+      <td style="color:${totSaldo >= 0 ? '#15803d' : '#dc2626'};">${totSaldo.toFixed(2)} €</td>
+    </tr>
+  `;
+}
+
+function exportMonthsCSV() {
+  const header = 'Monat;Einnahmen_EUR;Automat_Miete_EUR;Kfz_Tanken_EUR;Betrieb_Handy_EUR;Wareneinkauf_Sonst_EUR;Fixkosten_Gesamt_EUR;Monatssaldo_EUR\n';
+  const rows = monthlyData.map(m => {
+    const fix = m.automat + m.auto + m.betrieb + m.einkauf;
+    const sal = m.rev - fix;
+    return `${m.name};${m.rev.toFixed(2).replace('.',',')};${m.automat.toFixed(2).replace('.',',')};${m.auto.toFixed(2).replace('.',',')};${m.betrieb.toFixed(2).replace('.',',')};${m.einkauf.toFixed(2).replace('.',',')};${fix.toFixed(2).replace('.',',')};${sal.toFixed(2).replace('.',',')}`;
+  }).join('\n');
+  const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Gewerbe_12Monate_2026.csv';
+  a.click();
+}
+
+// ============================================================
+// QUITTUNGS- & BELEGSCANNER FÜR ALLE 4 FACHBEREICHE
+// ============================================================
+function initScannerUI() {
+  Object.keys(SECTION_CONFIG).forEach(sec => {
+    const cfg = SECTION_CONFIG[sec];
+    const container = document.getElementById('scanner-' + sec);
+    if (!container) return;
+    container.innerHTML = `
+      <div class="scan-zone">
+        <div style="font-size:13px;font-weight:700;color:#0369a1;">${cfg.title}</div>
+        <div style="font-size:12px;color:#475569;margin-top:3px;">${cfg.subtitle}</div>
+        <div class="scan-actions">
+          <label class="btn scan" style="margin:0;cursor:pointer;">
+            📷 Kamera / Foto
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleReceiptFiles('${sec}', this.files)" />
+          </label>
+          <label class="btn primary" style="margin:0;cursor:pointer;">
+            🖼️ Screenshot / PDF / Galerie
+            <input type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="handleReceiptFiles('${sec}', this.files)" />
+          </label>
+          <button class="btn" onclick="addManualReceipt('${sec}')">+ Manuell</button>
+          <button class="btn sm" onclick="exportSectionCSV('${sec}')">CSV</button>
+        </div>
+        <div id="ocrBox-${sec}" class="hidden" style="margin-top:10px;text-align:left;">
+          <div id="ocrText-${sec}" style="font-size:12px;font-weight:600;color:#0369a1;">Analysiere Beleg...</div>
+          <div class="progress-bar"><div class="progress-fill" id="ocrProg-${sec}"></div></div>
+        </div>
+      </div>
+      <div id="list-${sec}"></div>
+    `;
+  });
+}
+
+function compressImage(file, maxWidth = 850, quality = 0.70) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function parseReceiptForSection(section, text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let vendor = 'Unbekannter Beleg';
+  for (const line of lines.slice(0, 6)) {
+    if (line.length >= 3 && !/^(datum|uhrzeit|beleg|bon|kasse|ust|tel|www|http|rechnung)/i.test(line) && !/^\d+[.,\s\d/-]*$/.test(line)) {
+      vendor = line.replace(/[^a-zA-ZäöüÄÖÜß0-9 &.-]/g, '').trim().slice(0, 42) || vendor;
+      break;
+    }
+  }
+
+  let dateStr = new Date().toISOString().slice(0, 10);
+  const dateMatch = text.match(/(\b\d{2})\.(\d{2})\.(20\d{2}|\d{2})\b/);
+  if (dateMatch) {
+    const yr = dateMatch[3].length === 2 ? '20' + dateMatch[3] : dateMatch[3];
+    dateStr = `${yr}-${dateMatch[2]}-${dateMatch[1]}`;
+  }
+
+  let amount = 0;
+  const regex = section === 'haus'
+    ? /(?:lohn|arbeitszeit|arbeitslohn|montage|stunden|summe|gesamt|zu zahlen|betrag|eur|€)[^\d\n]{0,20}(\d{1,5}[.,]\d{2})/gi
+    : /(?:summe|gesamt|zu zahlen|total|betrag|eigenanteil|zuzahlung|ec-karte|karte|bar|eur|€)[^\d\n]{0,18}(\d{1,5}[.,]\d{2})/gi;
+
+  let m;
+  const found = [];
+  while ((m = regex.exec(text)) !== null) {
+    const val = parseFloat(m[1].replace(',', '.'));
+    if (!isNaN(val) && val > 0 && val < 50000) found.push(val);
+  }
+  if (found.length > 0) {
+    amount = section === 'haus' ? Math.min(...found) : Math.max(...found);
+  } else {
+    const allNums = [...text.matchAll(/\b(\d{1,5}[.,]\d{2})\b/g)]
+      .map(x => parseFloat(x[1].replace(',', '.')))
+      .filter(v => !isNaN(v) && v > 0 && v < 25000);
+    if (allNums.length > 0) amount = Math.max(...allNums);
+  }
+
+  const lower = text.toLowerCase();
+  const cfg = SECTION_CONFIG[section];
+  let category = cfg.categories[0];
+  let extra = cfg.extraOptions[0].val;
+
+  if (section === 'gewerbe') {
+    if (/aral|shell|esso|jet|total|star|tank|diesel|super e|benzin/.test(lower)) category = 'Kfz / Tanken';
+    else if (/telekom|vodafone|o2|1&1|mobilfunk|internet|hosting/.test(lower)) category = 'Telefon / Internet / IT';
+    else if (/restaurant|café|bistro|bewirtung|gasthof/.test(lower)) category = 'Bewirtung (70 % absetzbar)';
+    else if (/amazon|büro|staples|mediamarkt|saturn|drucker|papier|vistaprint/.test(lower)) category = 'Bürobedarf & Arbeitsmittel';
+    if (/blume|pflanze|bäcker|lebensmittel|7%|7,0%/.test(lower)) extra = '7';
+  } else if (section === 'arzt') {
+    if (/zahn|kiefer|dent/.test(lower)) category = 'Zahnarzt / Kieferorthopädie';
+    else if (/apotheke|pharma|rezept|medikament/.test(lower)) category = 'Apotheke / Rezepte';
+    else if (/optik|fielmann|apollo|brille|seh/.test(lower)) category = 'Brille / Sehhilfe / Hörgerät';
+    else if (/physio|massage|krankengymnastik/.test(lower)) category = 'Physiotherapie / Heilmittel';
+    else category = 'Arzt / Facharzt / Klinik';
+  } else if (section === 'wk') {
+    if (/kurs|seminar|fortbildung|fachbuch|verlag/.test(lower)) category = 'Fortbildung / Fachliteratur';
+    else if (/arbeitskleidung|reinigung/.test(lower)) category = 'Berufskleidung / Reinigung';
+  } else if (section === 'haus') {
+    if (/reinigung|garten|pflegedienst|haushalt|fensterputz/.test(lower)) {
+      category = 'Haushaltsnahe Dienstleistung (Reinigung, Garten)';
+      extra = 'haushalt';
+    }
+  }
+
+  return { vendor, date: dateStr, amount: Number(amount.toFixed(2)), category, extra };
+}
+
+async function handleReceiptFiles(section, fileList) {
+  if (!fileList || fileList.length === 0) return;
+  const box = document.getElementById('ocrBox-' + section);
+  const txt = document.getElementById('ocrText-' + section);
+  const prog = document.getElementById('ocrProg-' + section);
+  box.classList.remove('hidden');
+
+  for (let idx = 0; idx < fileList.length; idx++) {
+    const file = fileList[idx];
+    txt.textContent = `Analysiere Beleg ${idx + 1} von ${fileList.length} (${file.name})...`;
+    prog.style.width = '15%';
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const dataUrl = isPdf ? '' : await compressImage(file);
+    const cfg = SECTION_CONFIG[section];
+    let parsed = {
+      vendor: file.name.replace(/\.[^.]+$/, ''),
+      date: new Date().toISOString().slice(0, 10),
+      amount: 0,
+      category: cfg.categories[0],
+      extra: cfg.extraOptions[0].val
+    };
+
+    try {
+      const text = await extractTextFromFile(file, (pct) => { prog.style.width = pct + '%'; });
+      parsed = parseReceiptForSection(section, text);
+    } catch (e) {
+      console.warn('OCR Hinweis:', e);
+    }
+
+    receiptsBySection[section].unshift({
+      id: Date.now() + idx,
+      vendor: parsed.vendor,
+      date: parsed.date,
+      amount: parsed.amount,
+      category: parsed.category,
+      extra: parsed.extra,
+      img: dataUrl
+    });
+  }
+
+  txt.textContent = 'Fertig! Bitte erkannten Betrag und Zuordnung kurz prüfen.';
+  prog.style.width = '100%';
+  setTimeout(() => box.classList.add('hidden'), 2500);
+  renderSectionReceipts(section);
+  calc();
+}
+
+function addManualReceipt(section) {
+  const cfg = SECTION_CONFIG[section];
+  receiptsBySection[section].unshift({
+    id: Date.now(),
+    vendor: 'Neuer Beleg',
+    date: new Date().toISOString().slice(0, 10),
+    amount: 0,
+    category: cfg.categories[0],
+    extra: cfg.extraOptions[0].val,
+    img: ''
+  });
+  renderSectionReceipts(section);
+  calc();
+}
+
+function confirmRemoveReceipt(section, i) {
+  const item = receiptsBySection[section][i];
+  const label = item ? `${item.vendor} (${Number(item.amount || 0).toFixed(2)} €)` : 'diesen Beleg';
+  openConfirmModal({
+    title: '🗑️ Beleg entfernen?',
+    message: `Möchtest du ${label} wirklich aus der Liste löschen?`,
+    confirmText: 'Ja, löschen',
+    isDanger: true,
+    showBackup: false,
+    onConfirm: () => {
+      receiptsBySection[section].splice(i, 1);
+      renderSectionReceipts(section);
+      calc();
+      showToast('✔ Beleg entfernt');
+    }
+  });
+}
+
+function openPreview(src) {
+  if (!src) return;
+  document.getElementById('modalImg').src = src;
+  document.getElementById('imgModal').classList.remove('hidden');
+}
+
+function renderSectionReceipts(section) {
+  const el = document.getElementById('list-' + section);
+  const cfg = SECTION_CONFIG[section];
+  const list = receiptsBySection[section] || [];
+  if (!el) return;
+  if (list.length === 0) {
+    el.innerHTML = '<div style="font-size:12px;color:#64748b;text-align:center;padding:6px;">Noch keine Belege in diesem Bereich erfasst.</div>';
+    return;
+  }
+  el.innerHTML = list.map((r, i) => `
+    <div class="receipt-card">
+      ${r.img ? `<img src="${r.img}" class="receipt-thumb" onclick="openPreview('${r.img}')" title="Antippen zum Vergrößern" />` : `<div class="receipt-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">Beleg</div>`}
+      <div class="receipt-body">
+        <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:6px;">
+          <input type="text" value="${(r.vendor || '').replace(/"/g, '&quot;')}" placeholder="Anbieter / Praxis / Zweck" style="font-weight:600;padding:6px 8px;font-size:13px;" oninput="receiptsBySection['${section}'][${i}].vendor=this.value;saveLocal()" />
+          <button class="btn sm" onclick="confirmRemoveReceipt('${section}', ${i})">✕</button>
+        </div>
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap:6px;">
+          <div>
+            <label>${section === 'haus' ? 'Lohnanteil (€)' : 'Betrag (€)'}</label>
+            <input type="number" step="0.01" value="${r.amount}" style="padding:6px 8px;font-size:13px;" oninput="receiptsBySection['${section}'][${i}].amount=Number(this.value)||0;calc()" />
+          </div>
+          <div>
+            <label>${cfg.extraLabel}</label>
+            <select style="padding:6px 8px;font-size:13px;" onchange="receiptsBySection['${section}'][${i}].extra=this.value;calc()">
+              ${cfg.extraOptions.map(opt => `<option value="${opt.val}" ${String(r.extra)===String(opt.val)?'selected':''}>${opt.text}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label>Kategorie</label>
+            <select style="padding:6px 8px;font-size:13px;" onchange="receiptsBySection['${section}'][${i}].category=this.value;calc()">
+              ${cfg.categories.map(cat => `<option ${r.category===cat?'selected':''}>${cat}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label>Datum</label>
+            <input type="date" value="${r.date}" style="padding:6px 8px;font-size:13px;" oninput="receiptsBySection['${section}'][${i}].date=this.value;saveLocal()" />
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAllReceipts() {
+  Object.keys(SECTION_CONFIG).forEach(sec => renderSectionReceipts(sec));
+}
+
+function exportSectionCSV(section) {
+  const cfg = SECTION_CONFIG[section];
+  const list = receiptsBySection[section] || [];
+  const header = `Datum;Anbieter;Kategorie;${cfg.extraLabel};Betrag_EUR\n`;
+  const rows = list.map(r => `${r.date};"${(r.vendor||'').replace(/"/g, '""')}";"${r.category}";"${r.extra}";${(Number(r.amount)||0).toFixed(2).replace('.', ',')}`).join('\n');
+  const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = cfg.csvName;
+  a.click();
+}
+
+function gdbPauschale(gdb) {
+  const g = Number(gdb) || 0;
+  if (g < 20) return 0;
+  if (g < 25) return 384;
+  if (g < 35) return 620;
+  if (g < 45) return 860;
+  if (g < 55) return 1140;
+  if (g < 65) return 1440;
+  if (g < 75) return 1780;
+  if (g < 85) return 2120;
+  if (g < 95) return 2460;
+  return 2840;
+}
+
+function estTarif2026(zve) {
+  if (zve <= 12348) return 0;
+  if (zve <= 17799) { const y = (zve - 12348) / 10000; return Math.floor((922.98 * y + 1400) * y); }
+  if (zve <= 69878) { const z = (zve - 17799) / 10000; return Math.floor((181.19 * z + 2397) * z + 1025.38); }
+  if (zve <= 277825) return Math.floor(0.42 * zve - 10911.92);
+  return Math.floor(0.45 * zve - 19246.67);
+}
+
+function calcEmpMonthly(brutto) {
+  const b = Number(brutto) || 0;
+  if (b <= 0) return { type: 'Inaktiv', agTotal: 0, agExtra: 0, anNet: 0 };
+  if (b <= 603) {
+    const agExtra = b * 0.3117;
+    return { type: 'Minijob (bis 603 €)', agTotal: b + agExtra, agExtra, anNet: b };
+  }
+  if (b <= 2000) {
+    const G = 603, M = 2000, F = 0.6619, rate = 0.423;
+    const beGes = F * G + ((M / (M - G)) - (G / (M - G)) * F) * (b - G);
+    const beAn = (M / (M - G)) * (b - G);
+    const svGes = beGes * rate;
+    const svAn = beAn * (rate / 2);
+    const svAg = svGes - svAn;
+    const uml = beGes * 0.0149;
+    return { type: 'Midijob (Gleitzone)', agTotal: b + svAg + uml, agExtra: svAg + uml, anNet: b - svAn };
+  }
+  const svAg = b * 0.2115;
+  const uml = b * 0.0149;
+  return { type: 'Regulär (Teil-/Vollzeit)', agTotal: b + svAg + uml, agExtra: svAg + uml, anNet: b * 0.72 };
+}
+
+function renderEmployees() {
+  const el = document.getElementById('empList');
+  el.innerHTML = employees.map((e, i) => {
+    const res = calcEmpMonthly(e.brutto);
+    return `<div class="emp-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>Mitarbeiter #${i+1} (${res.type})</strong>
+        <button class="btn sm" onclick="confirmRemoveEmp(${i})">Entfernen</button>
+      </div>
+      <div class="grid">
+        <div><label>Monatsbrutto (€)</label><input type="number" value="${e.brutto}" oninput="employees[${i}].brutto=Number(this.value);calc()" /></div>
+        <div><label>Monate im Jahr</label><input type="number" value="${e.months}" min="1" max="12" oninput="employees[${i}].months=Number(this.value);calc()" /></div>
+      </div>
+      <div style="font-size:12px;margin-top:6px;color:#334155;">
+        AG-Nebenkosten/Monat: <b>${res.agExtra.toFixed(2)} €</b> | AG-Gesamtkosten/Jahr: <b>${(res.agTotal * e.months).toFixed(2)} €</b>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addEmp(brutto = 550, months = 12) {
+  employees.push({ brutto, months });
+  renderEmployees();
+  calc();
+}
+
+function confirmRemoveEmp(i) {
+  openConfirmModal({
+    title: '🗑️ Mitarbeiter entfernen?',
+    message: `Möchtest du Mitarbeiter #${i + 1} wirklich aus der Lohnberechnung löschen?`,
+    confirmText: 'Ja, entfernen',
+    isDanger: true,
+    showBackup: false,
+    onConfirm: () => {
+      employees.splice(i, 1);
+      renderEmployees();
+      calc();
+      showToast('✔ Mitarbeiter entfernt');
+    }
+  });
+}
+
+function val(id) {
+  const el = document.getElementById(id);
+  return el ? (Number(el.value) || 0) : 0;
+}
+
+function calc() {
+  const split = Number(document.getElementById('splitting').value) || 2;
+  const kistRate = Number(document.getElementById('kistRate').value) || 0;
+  const kinder = Math.max(0, Math.floor(val('kinder')));
+  const kindergeld = val('kindergeld');
+
+  // 0. Sync aus 12-Monats-Editor falls aktiv
+  if (document.getElementById('useMonthlySync').checked) {
+    let mRev = 0, mFix = 0;
+    monthlyData.forEach(m => {
+      mRev += Number(m.rev) || 0;
+      mFix += (Number(m.automat) || 0) + (Number(m.auto) || 0) + (Number(m.betrieb) || 0) + (Number(m.einkauf) || 0);
+    });
+    document.getElementById('gewEin').value = mRev.toFixed(2);
+    document.getElementById('gewAus').value = mFix.toFixed(2);
+  }
+
+  // 1. Gewerbe Einzelbelege
+  let gewBrutto = 0, gewDeductible = 0, gewVat = 0;
+  (receiptsBySection.gewerbe || []).forEach(r => {
+    const amt = Number(r.amount) || 0;
+    gewBrutto += amt;
+    const factor = r.category && r.category.includes('70 %') ? 0.7 : 1.0;
+    gewDeductible += amt * factor;
+    const vatRate = Number(r.extra) || 0;
+    if (vatRate > 0) gewVat += (amt - amt / (1 + vatRate / 100)) * factor;
+  });
+  document.getElementById('badge-gewerbe').textContent = gewBrutto.toFixed(2) + ' €';
+  document.getElementById('sum-gewerbe').textContent = gewBrutto.toFixed(2) + ' €';
+  document.getElementById('vat-gewerbe').textContent = gewVat.toFixed(2) + ' €';
+
+  // 2. Arzt Belege
+  let arztScanSum = 0;
+  (receiptsBySection.arzt || []).forEach(r => { arztScanSum += Number(r.amount) || 0; });
+  document.getElementById('badge-arzt').textContent = arztScanSum.toFixed(2) + ' €';
+  document.getElementById('sum-arzt').textContent = arztScanSum.toFixed(2) + ' €';
+
+  // 3. Werbungskosten Belege
+  let wkScanA = 0, wkScanB = 0;
+  (receiptsBySection.wk || []).forEach(r => {
+    const amt = Number(r.amount) || 0;
+    if (r.extra === 'Person B') wkScanB += amt;
+    else wkScanA += amt;
+  });
+  document.getElementById('badge-wk').textContent = (wkScanA + wkScanB).toFixed(2) + ' €';
+  document.getElementById('sum-wk').textContent = `${wkScanA.toFixed(2)} € / ${wkScanB.toFixed(2)} €`;
+
+  // 4. Haus & Handwerker (§ 35a) Belege
+  let hwScan = 0, hhScan = 0;
+  (receiptsBySection.haus || []).forEach(r => {
+    const amt = Number(r.amount) || 0;
+    if (r.extra === 'haushalt') hhScan += amt;
+    else hwScan += amt;
+  });
+  document.getElementById('badge-haus').textContent = (hwScan + hhScan).toFixed(2) + ' €';
+  document.getElementById('sum-haus').textContent = `${hwScan.toFixed(2)} € / ${hhScan.toFixed(2)} €`;
+
+  const bruttoA = val('bruttoA'), bruttoB = val('bruttoB');
+  const wkA = bruttoA > 0 ? Math.max(1230, val('wkA') + wkScanA) : 0;
+  const wkB = bruttoB > 0 ? Math.max(1230, val('wkB') + wkScanB) : 0;
+
+  let empYearCost = 0;
+  employees.forEach(e => { empYearCost += calcEmpMonthly(e.brutto).agTotal * (e.months || 0); });
+  document.getElementById('totalEmpCost').textContent = empYearCost.toFixed(2) + ' €';
+
+  const gewGewinn = val('gewEin') - val('gewAus') - gewDeductible - empYearCost;
+  document.getElementById('gewinnBadge').textContent = 'Gewinn: ' + gewGewinn.toFixed(2) + ' €';
+
+  const svAbzug = val('svA') + val('svB') + val('ruerup') + Math.min(val('riester'), 2100 * split);
+  const gdbSum = gdbPauschale(val('gdbA')) + gdbPauschale(val('gdbB')) + val('gdbKindEur') + val('pflegegrad');
+  const gesamtEink = (bruttoA - wkA) + (bruttoB - wkB) + gewGewinn;
+  const zumutbar = Math.max(0, gesamtEink * 0.04);
+  const arztGesamt = val('arztKosten') + val('apothekeKosten') + arztScanSum;
+  const arztAbzug = Math.max(0, arztGesamt - zumutbar);
+  const kitaAbzug = Math.min(val('kita') * 0.8, kinder * 4800);
+  const spendenAbzug = val('spenden');
+
+  const zveOhneKinder = Math.max(0, gesamtEink - svAbzug - gdbSum - arztAbzug - kitaAbzug - spendenAbzug);
+
+  // Progressionsvorbehalt (§ 32b EStG)
+  const progSumRaw = val('elterngeld') + val('krankengeld') + val('kurzarbeitergeld') + val('alg1');
+  const unusedWkForProg = (bruttoA === 0 && bruttoB === 0 && progSumRaw > 0) ? Math.min(progSumRaw, 1230) : 0;
+  const progNetto = Math.max(0, progSumRaw - unusedWkForProg);
+
+  function calcEstWithProgression(zveVal) {
+    if (zveVal <= 0) return { est: 0, baseEst: 0, baseRate: 0, effRate: 0, extraTax: 0 };
+    const baseEst = estTarif2026(zveVal / split) * split;
+    const baseRate = baseEst / zveVal;
+    if (progNetto <= 0) {
+      return { est: baseEst, baseEst, baseRate, effRate: baseRate, extraTax: 0 };
+    }
+    const fiktivZve = zveVal + progNetto;
+    const fiktivEst = estTarif2026(fiktivZve / split) * split;
+    const effRate = fiktivEst / fiktivZve;
+    const estMitProg = Math.round(zveVal * effRate);
+    return { est: estMitProg, baseEst, baseRate, effRate, extraTax: Math.max(0, estMitProg - baseEst) };
+  }
+
+  const resOhneKinder = calcEstWithProgression(zveOhneKinder);
+  const kfb = kinder * 9756;
+  const zveMit = Math.max(0, zveOhneKinder - kfb);
+  const resMitKindern = calcEstWithProgression(zveMit);
+
+  const fbErsparnis = resOhneKinder.est - resMitKindern.est;
+
+  let estFest = resOhneKinder.est;
+  let kfbGuenstiger = false;
+  let progMehrbelastung = resOhneKinder.extraTax;
+  let activeBaseRate = resOhneKinder.baseRate;
+  let activeEffRate = resOhneKinder.effRate;
+
+  if (kinder > 0 && fbErsparnis > kindergeld) {
+    estFest = resMitKindern.est + kindergeld;
+    kfbGuenstiger = true;
+    progMehrbelastung = resMitKindern.extraTax;
+    activeBaseRate = resMitKindern.baseRate;
+    activeEffRate = resMitKindern.effRate;
+  }
+
+  document.getElementById('progBadge').textContent = `§ 32b: +${progMehrbelastung.toFixed(2)} €`;
+  document.getElementById('progSumRaw').textContent = `${progSumRaw.toFixed(2)} €`;
+  document.getElementById('progRateCompare').textContent = `${(activeBaseRate * 100).toFixed(2)} % → ${(activeEffRate * 100).toFixed(2)} %`;
+  document.getElementById('progTaxImpact').textContent = `+${progMehrbelastung.toFixed(2)} €`;
+
+  // Kapitalerträge, Sparer-Pauschbetrag & Günstigerprüfung (§ 32d Abs. 6 EStG)
+  const sparerPauschbetrag = 1000 * split;
+  const kapBrutto = val('kapErtraege');
+  const kapSteuerpflichtig = Math.max(0, kapBrutto - sparerPauschbetrag);
+  const kapAbgeltBezahlt = val('kapAbgeltung');
+  const kapSoliKistBezahlt = val('kapSoliKist');
+  const kapQuellenst = val('kapQuellensteuer');
+  const kapMode = document.getElementById('kapGuenstigerMode').value;
+
+  document.getElementById('kapPauschbetragInfo').textContent = `${sparerPauschbetrag.toFixed(2)} € (${split === 2 ? 'Zusammenveranlagung' : 'Einzelveranlagung'})`;
+  document.getElementById('kapSteuerpflichtigInfo').textContent = `${kapSteuerpflichtig.toFixed(2)} €`;
+
+  const abgeltEst = Math.max(0, kapSteuerpflichtig * 0.25 - kapQuellenst);
+  const abgeltSoli = abgeltEst * 0.055;
+  const abgeltKist = abgeltEst * kistRate;
+  const abgeltTotal = abgeltEst + abgeltSoli + abgeltKist;
+
+  const resOhneMitKap = calcEstWithProgression(zveOhneKinder + kapSteuerpflichtig);
+  const resMitMitKap = calcEstWithProgression(Math.max(0, zveOhneKinder + kapSteuerpflichtig - kfb));
+  const fbErsparnisKap = resOhneMitKap.est - resMitMitKap.est;
+  let estFestMitKap = resOhneMitKap.est;
+  if (kinder > 0 && fbErsparnisKap > kindergeld) {
+    estFestMitKap = resMitMitKap.est + kindergeld;
+  }
+  const kistMitKap = resMitMitKap.est * kistRate;
+  const soliGrenze = 18130 * split;
+  const soliMitKap = resMitMitKap.est > soliGrenze ? Math.min(resMitMitKap.est * 0.055, (resMitMitKap.est - soliGrenze) * 0.119) : 0;
+
+  const kistOhneKap = resMitKindern.est * kistRate;
+  const soliOhneKap = resMitKindern.est > soliGrenze ? Math.min(resMitKindern.est * 0.055, (resMitKindern.est - soliGrenze) * 0.119) : 0;
+
+  const tarifMehrsteuerKap = Math.max(0, (estFestMitKap + kistMitKap + soliMitKap) - (estFest + kistOhneKap + soliOhneKap) - kapQuellenst);
+
+  const totalKapPrepaid = kapAbgeltBezahlt + kapSoliKistBezahlt;
+  let kapNettoSteuer = 0;
+  let kapStatusText = 'Keine steuerpflichtigen Kapitalerträge';
+  let kapBadgeText = 'Anlage KAP: 0,00 €';
+
+  if (kapBrutto > 0 || totalKapPrepaid > 0) {
+    const useTarif = (kapMode === 'auto') && (tarifMehrsteuerKap < abgeltTotal);
+    if (useTarif) {
+      kapNettoSteuer = tarifMehrsteuerKap;
+      const diffKap = kapNettoSteuer - totalKapPrepaid;
+      kapStatusText = `Günstigerprüfung greift (Tarif ${tarifMehrsteuerKap.toFixed(2)} € < Abgeltung ${abgeltTotal.toFixed(2)} €) → ${diffKap <= 0 ? 'Erstattung ' + Math.abs(diffKap).toFixed(2) + ' €' : 'Nachzahlung ' + diffKap.toFixed(2) + ' €'}`;
+      kapBadgeText = `Tarif günstig: ${diffKap <= 0 ? '-' + Math.abs(diffKap).toFixed(2) : '+' + diffKap.toFixed(2)} €`;
+    } else {
+      kapNettoSteuer = abgeltTotal;
+      const diffKap = kapNettoSteuer - totalKapPrepaid;
+      if (kapSteuerpflichtig === 0 && totalKapPrepaid > 0) {
+        kapStatusText = `Unter Sparer-Pauschbetrag! Einbehaltene Steuer (${totalKapPrepaid.toFixed(2)} €) wird voll erstattet.`;
+        kapBadgeText = `Erstattung: -${totalKapPrepaid.toFixed(2)} €`;
+      } else {
+        kapStatusText = `Abgeltungsteuer (25 % = ${abgeltTotal.toFixed(2)} €) günstiger als persönlicher Steuersatz → ${diffKap <= 0 ? 'Erstattung ' + Math.abs(diffKap).toFixed(2) + ' €' : 'Nachzahlung ' + diffKap.toFixed(2) + ' €'}`;
+        kapBadgeText = `Abgeltung: ${diffKap <= 0 ? '-' + Math.abs(diffKap).toFixed(2) : '+' + diffKap.toFixed(2)} €`;
+      }
+    }
+  }
+  document.getElementById('kapResultInfo').textContent = kapStatusText;
+  document.getElementById('kapBadge').textContent = kapBadgeText;
+
+  let gewSt = 0, gewStAnr = 0;
+  if (document.getElementById('gewArt').value === 'gewerbe' && gewGewinn > 24500) {
+    const messbetrag = Math.floor((gewGewinn - 24500) / 100) * 100 * 0.035;
+    gewSt = messbetrag * (val('hebesatz') / 100);
+    gewStAnr = Math.min(estFest, messbetrag * 4.0);
+  }
+
+  const p35a = Math.min((val('handwerker') + hwScan) * 0.2, 1200) + Math.min((val('haushalt') + hhScan) * 0.2, 4000);
+  const jahresSteuer = Math.max(0, estFest - gewStAnr - p35a) + kistOhneKap + soliOhneKap + gewSt + kapNettoSteuer;
+  const vorausGezahlt = val('lstA') + val('lstB') + val('kistA') + val('kistB') + val('vorausz') + totalKapPrepaid;
+  const diff = jahresSteuer - vorausGezahlt;
+
+  document.getElementById('kpiZve').textContent = zveOhneKinder.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+  const kpiDiff = document.getElementById('kpiDiff');
+  const kpiLbl = document.getElementById('kpiDiffLabel');
+  if (diff <= 0) {
+    kpiLbl.textContent = 'Voraussichtliche Erstattung';
+    kpiDiff.textContent = Math.abs(diff).toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+    kpiDiff.className = 'pos';
+  } else {
+    kpiLbl.textContent = 'Voraussichtliche Nachzahlung';
+    kpiDiff.textContent = diff.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+    kpiDiff.className = 'neg';
+  }
+
+  document.getElementById('breakdown').innerHTML = `
+    <div class="summary-row"><span>Einkünfte aus Arbeit (abzgl. WK inkl. Scans):</span><span>${((bruttoA-wkA)+(bruttoB-wkB)).toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Gewerbe- / Freiberufsgewinn (Monate, Belege & Personal):</span><span>${gewGewinn.toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Abzüge (Vorsorge, GdB, Arzt, Kita, Spenden):</span><span>-${(svAbzug+gdbSum+arztAbzug+kitaAbzug+spendenAbzug).toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Zu versteuerndes Einkommen (zvE):</span><span>${zveOhneKinder.toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Lohnersatzleistungen (§ 32b Progressionsvorbehalt):</span><span>${progSumRaw.toFixed(2)} € (+${progMehrbelastung.toFixed(2)} € Steuer)</span></div>
+    <div class="summary-row"><span>Kapitalerträge nach Sparer-Pauschbetrag (Anlage KAP):</span><span>${kapSteuerpflichtig.toFixed(2)} € (+${kapNettoSteuer.toFixed(2)} € Steuer)</span></div>
+    <div class="summary-row"><span>Direktabzug § 35a (Handwerker & Haushalt inkl. Scans):</span><span>-${p35a.toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Günstigerprüfung Kinder (§ 31 EStG):</span><span>${kfbGuenstiger ? 'Kinderfreibetrag' : 'Kindergeld'}</span></div>
+    <div class="summary-row"><span>Festzusetzende Gesamtsteuer (inkl. KiSt/Soli/GewSt/KAP):</span><span>${jahresSteuer.toFixed(2)} €</span></div>
+    <div class="summary-row"><span>Bereits gezahlte Lohn-, Abgeltung- & Voraussteuer:</span><span>-${vorausGezahlt.toFixed(2)} €</span></div>
+    <div class="summary-row"><span>${diff <= 0 ? 'Erstattung' : 'Nachzahlung'}:</span><span>${Math.abs(diff).toFixed(2)} €</span></div>
+  `;
+  saveLocal();
+}
+
+function saveLocal() {
+  const data = {};
+  document.querySelectorAll('input, select').forEach(el => {
+    if (el.id && !el.id.startsWith('wiz_') && !el.id.startsWith('autoDoc') && el.id !== 'backupImportInput') {
+      data[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+    }
+  });
+  data.kindergeldManualOverride = kindergeldManualOverride;
+  data.monthlyData = monthlyData;
+  data.employees = employees;
+  data.receiptsBySection = receiptsBySection;
+  try { localStorage.setItem('steuer2026_apk_v8', JSON.stringify(data)); } catch(e) {}
+}
+
+function loadEmpty() {
+  document.querySelectorAll('input[type="number"]').forEach(el => { el.value = el.id === 'hebesatz' ? 410 : 0; });
+  document.getElementById('useMonthlySync').checked = false;
+  document.getElementById('gewEin').readOnly = false;
+  document.getElementById('gewAus').readOnly = false;
+  document.getElementById('kapGuenstigerMode').value = 'auto';
+  document.getElementById('smartDocResultBox').classList.add('hidden');
+  kindergeldManualOverride = false;
+  monthlyData = createEmptyMonths();
+  employees = [];
+  receiptsBySection = { gewerbe: [], arzt: [], wk: [], haus: [] };
+  updateKindergeldBadge();
+  renderMonthTable();
+  renderEmployees();
+  renderAllReceipts();
+  calc();
+}
+
+function loadDemo() {
+  document.getElementById('splitting').value = '2';
+  document.getElementById('kinder').value = 2;
+  kindergeldManualOverride = false;
+  document.getElementById('kindergeld').value = 2 * KINDERGELD_PER_CHILD_YEAR;
+  updateKindergeldBadge();
+  document.getElementById('bruttoA').value = 48000;
+  document.getElementById('lstA').value = 6800;
+  document.getElementById('kistA').value = 340;
+  document.getElementById('svA').value = 9400;
+  document.getElementById('bruttoB').value = 14000;
+  document.getElementById('lstB').value = 420;
+  document.getElementById('svB').value = 2600;
+  document.getElementById('elterngeld').value = 5400;
+  document.getElementById('kapErtraege').value = 2450;
+  document.getElementById('kapFreigestellt').value = 1200;
+  document.getElementById('kapAbgeltung').value = 312.50;
+  document.getElementById('kapSoliKist').value = 45.31;
+
+  monthlyData = MONTH_NAMES.map((name, i) => ({
+    name,
+    rev: 1200,
+    automat: i === 9 ? 1050.00 : 471.80,
+    auto: i === 0 ? 418.06 : 50.00,
+    betrieb: i === 9 ? 223.78 : 39.99,
+    einkauf: 0
+  }));
+  document.getElementById('useMonthlySync').checked = true;
+  document.getElementById('gewEin').readOnly = true;
+  document.getElementById('gewAus').readOnly = true;
+
+  receiptsBySection = {
+    gewerbe: [{ id: 1, vendor: 'Aral Tankstelle', date: '2026-11-14', amount: 68.50, category: 'Kfz / Tanken', extra: '19', img: '' }],
+    arzt: [{ id: 2, vendor: 'Zahnarztpraxis Beispiel', date: '2026-09-10', amount: 506.72, category: 'Zahnarzt / Kieferorthopädie', extra: 'Kind', img: '' }],
+    wk: [{ id: 3, vendor: 'Fachbuch & Software', date: '2026-06-15', amount: 149.00, category: 'Arbeitsmittel (PC, Handy, Software)', extra: 'Person A', img: '' }],
+    haus: [{ id: 4, vendor: 'Schornsteinfegermeister', date: '2026-06-05', amount: 114.66, category: 'Handwerker (Wartung, Reparatur, Schornsteinfeger)', extra: 'handwerker', img: '' }]
+  };
+  employees = [{ brutto: 550, months: 12 }];
+  renderMonthTable();
+  renderEmployees();
+  renderAllReceipts();
+  calc();
+}
+
+function exportJSON() {
+  saveLocal();
+  const raw = localStorage.getItem('steuer2026_apk_v8') || '{}';
+  const blob = new Blob([raw], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'steuerrechner_komplett_backup_2026.json';
+  a.click();
+  showToast('💾 Backup-Datei gespeichert');
+}
+
+function applyImportedData(saved) {
+  Object.keys(saved).forEach(k => {
+    const el = document.getElementById(k);
+    if (el && k !== 'backupImportInput') {
+      if (el.type === 'checkbox') el.checked = Boolean(saved[k]);
+      else el.value = saved[k];
+    }
+  });
+  kindergeldManualOverride = Boolean(saved.kindergeldManualOverride);
+  monthlyData = saved.monthlyData || createEmptyMonths();
+  employees = saved.employees || [];
+  receiptsBySection = saved.receiptsBySection || { gewerbe: [], arzt: [], wk: [], haus: [] };
+  updateKindergeldBadge();
+  toggleMonthlySyncMode();
+  renderMonthTable();
+  renderEmployees();
+  renderAllReceipts();
+  calc();
+}
+
+window.onload = () => {
+  initScannerUI();
+  try {
+    const saved = JSON.parse(localStorage.getItem('steuer2026_apk_v8') || 'null');
+    if (saved) {
+      applyImportedData(saved);
+      return;
+    }
+  } catch(e) {}
+  updateKindergeldBadge();
+  toggleMonthlySyncMode();
+  renderMonthTable();
+  renderEmployees();
+  renderAllReceipts();
+  calc();
+};
+</script>
+</body>
+</html>

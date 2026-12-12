@@ -1,0 +1,15 @@
+{
+  "name": "Steuerrechner & Auto-Scanner 2026",
+  "short_name": "Steuer 2026",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

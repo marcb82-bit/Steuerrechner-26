@@ -1,0 +1,6 @@
+{
+  "appId": "de.familie.steuerrechner2026",
+  "appName": "Steuerrechner 2026",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
